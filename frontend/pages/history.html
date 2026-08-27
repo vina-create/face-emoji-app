@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceEmoji AI History</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/themes.css">
+    <link rel="stylesheet" href="/css/animations.css">
+  </head>
+  <body>
+    <div class="page-shell">
+      <div class="page-topbar">
+        <div class="page-hero">
+          <h1>Session History</h1>
+          <p>Browse saved sessions, inspect emotion distributions, re-download reports, or remove old runs.</p>
+        </div>
+        <a class="action-button" href="/">Back to Live</a>
+      </div>
+      <section class="history-list" id="history-list"></section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script type="module">
+      import { restoreTheme } from "/js/theme.js";
+
+      restoreTheme();
+
+      const COLORS = {
+        happy: "#FFD700",
+        sad: "#6699CC",
+        angry: "#FF4444",
+        surprise: "#FF9900",
+        fear: "#9966CC",
+        disgust: "#66BB66",
+        neutral: "#AAAAAA",
+      };
+
+      function formatDuration(seconds = 0) {
+        const total = Math.round(seconds);
+        const hours = String(Math.floor(total / 3600)).padStart(2, "0");
+        const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+        const secs = String(total % 60).padStart(2, "0");
+        return `${hours}:${minutes}:${secs}`;
+      }
+
+      const listEl = document.getElementById("history-list");
+      const sessions = await fetch("/sessions").then((response) => response.json());
+
+      async function renderSessions() {
+        listEl.innerHTML = "";
+        for (const session of sessions) {
+          const article = document.createElement("article");
+          article.innerHTML = `
+            <div class="history-row">
+              <div>
+                <h2 style="margin:0;">${new Date(session.started_at).toLocaleString()}</h2>
+                <div class="history-session-meta">
+                  <span>Duration: ${formatDuration(session.summary?.session_duration_seconds || 0)}</span>
+                  <span>Dominant: ${session.summary?.dominant_emotion || "neutral"}</span>
+                  <span>Readings: ${session.summary?.total_readings || 0}</span>
+                </div>
+              </div>
+              <div class="control-row">
+                <button class="action-button" data-expand>Expand</button>
+                <a class="action-button" href="/export/csv?session_id=${session.id}">CSV</a>
+                <a class="action-button" href="/export/pdf?session_id=${session.id}">PDF</a>
+                <button class="ghost-button" data-delete>Delete</button>
+              </div>
+            </div>
+            <div class="history-details">
+              <div class="dashboard-grid">
+                <section>
+                  <div class="panel-header"><h3>Trend</h3></div>
+                  <div class="panel-body"><div style="height:260px;"><canvas></canvas></div></div>
+                </section>
+                <section>
+                  <div class="panel-header"><h3>Distribution</h3></div>
+                  <div class="panel-body"><div class="distribution-list"></div></div>
+                </section>
+              </div>
+            </div>
+          `;
+          listEl.appendChild(article);
+
+          const detailEl = article.querySelector(".history-details");
+          const canvas = article.querySelector("canvas");
+          const distributionEl = article.querySelector(".distribution-list");
+          let loaded = false;
+
+          article.querySelector("[data-expand]").addEventListener("click", async () => {
+            detailEl.classList.toggle("open");
+            if (loaded || !detailEl.classList.contains("open")) {
+              return;
+            }
+            loaded = true;
+            const detail = await fetch(`/sessions/${session.id}`).then((response) => response.json());
+            const readings = detail.readings || [];
+            new Chart(canvas, {
+              type: "line",
+              data: {
+                labels: readings.map((entry) => new Date(entry.timestamp).toLocaleTimeString()),
+                datasets: Object.entries(COLORS).map(([emotion, color]) => ({
+                  label: emotion,
+                  data: readings.map((entry) => entry.emotion === emotion ? Math.round(entry.confidence * 100) : 0),
+                  borderColor: color,
+                  backgroundColor: color,
+                  tension: 0.4,
+                  pointRadius: 0,
+                })),
+              },
+              options: { responsive: true, maintainAspectRatio: false },
+            });
+            distributionEl.innerHTML = "";
+            Object.entries(detail.summary?.distribution || {}).forEach(([emotion, value]) => {
+              const row = document.createElement("div");
+              row.className = "distribution-row";
+              row.innerHTML = `
+                <strong>${emotion}</strong>
+                <div class="mini-progress"><span style="width:${Math.round(value * 100)}%; background:${COLORS[emotion]};"></span></div>
+                <em>${Math.round(value * 100)}%</em>
+              `;
+              distributionEl.appendChild(row);
+            });
+          });
+
+          article.querySelector("[data-delete]").addEventListener("click", async () => {
+            await fetch(`/sessions/${session.id}`, { method: "DELETE" });
+            article.remove();
+          });
+        }
+      }
+
+      renderSessions();
+    </script>
+  </body>
+</html>

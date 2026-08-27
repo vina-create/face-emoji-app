@@ -1,0 +1,66 @@
+.streak-badge {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(10, 10, 15, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: none;
+  align-items: center;
+  gap: 10px;
+  z-index: 4;
+  backdrop-filter: blur(8px);
+}
+
+.streak-badge.visible {
+  display: inline-flex;
+}
+
+.face-count-badge,
+.mood-switch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+}
+
+.progress-ring {
+  width: 72px;
+  height: 72px;
+  position: relative;
+}
+
+.progress-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.progress-ring circle {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.progress-ring .track {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+.progress-ring .progress {
+  stroke: var(--accent);
+  stroke-dasharray: 188;
+  stroke-dashoffset: 188;
+  transition: stroke-dashoffset 220ms ease;
+}
+
+.progress-ring-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+}

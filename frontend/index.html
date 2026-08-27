@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceEmoji AI</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/themes.css">
+    <link rel="stylesheet" href="/css/overlay.css">
+    <link rel="stylesheet" href="/css/animations.css">
+  </head>
+  <body>
+    <div class="app-shell" style="position:relative;">
+      <header class="header-bar">
+        <div class="brand">
+          <div class="brand-icon">📷✨</div>
+          <div class="brand-copy">
+            <h1>FaceEmoji AI</h1>
+            <p>Real-time facial expression analysis with smart reactions, accessibility, and session intelligence.</p>
+          </div>
+        </div>
+        <div class="header-center">
+          <div class="pill" id="socket-indicator">
+            <span class="pill-dot"></span>
+            <span class="status-label">Offline</span>
+          </div>
+          <div class="pill"><strong id="session-timer">00:00:00</strong></div>
+          <div class="pill"><strong id="fps-count">0 FPS</strong></div>
+        </div>
+        <div class="header-controls">
+          <select id="theme-select" class="control" aria-label="Theme selector">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="neon">Neon</option>
+            <option value="pastel">Pastel</option>
+          </select>
+          <button id="music-toggle" class="control-button">Music: ON</button>
+          <button id="camera-toggle" class="control-button">Pause Camera</button>
+          <button id="mirror-toggle" class="control-button">Mirror: ON</button>
+          <button id="fullscreen-toggle" class="control-button">Fullscreen</button>
+          <button id="auto-snap-toggle" class="control-button">Auto Mood Snap: OFF</button>
+          <button id="end-session-button" class="control-button">End Session</button>
+          <button id="snapshot-button" class="action-button primary">📸 Save Snapshot</button>
+        </div>
+      </header>
+
+      <main class="app-grid">
+        <section class="panel" id="video-panel">
+          <div class="panel-header">
+            <h2>Live Camera</h2>
+            <div class="control-row">
+              <span class="face-count-badge" id="face-count">0 faces detected</span>
+              <span class="mood-switch-badge">Mood switches: <strong id="switch-count">0</strong></span>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="video-container">
+              <video id="webcam" class="video-feed" autoplay playsinline muted></video>
+              <canvas id="overlay-canvas" class="emoji-overlay"></canvas>
+              <div class="streak-badge" id="streak-badge"></div>
+              <div class="video-toolbar">
+                <button type="button">5 FPS</button>
+                <button type="button">Emoji Overlay</button>
+              </div>
+            </div>
+
+            <div class="hero-emotion">
+              <div class="emotion-headline">
+                <div>
+                  <p style="margin:0; color:var(--text2);">Confirmed mood</p>
+                  <h3 id="current-emotion">reading mood...</h3>
+                </div>
+                <div class="dominant-badge">
+                  <div style="font-size:2rem;" id="dominant-emoji">😐</div>
+                  <div>
+                    <strong id="dominant-label">NEUTRAL</strong>
+                    <span id="dominant-meta">Waiting for a stable read</span>
+                  </div>
+                </div>
+              </div>
+              <div class="metrics-strip">
+                <div class="metric-card">
+                  <span>Live Scan</span>
+                  <strong id="live-scan-emotion">Searching</strong>
+                </div>
+                <div class="metric-card">
+                  <span>Stability</span>
+                  <strong id="stability-score">0%</strong>
+                </div>
+                <div class="metric-card">
+                  <span>Avg Confidence</span>
+                  <strong id="avg-confidence">0%</strong>
+                </div>
+                <div class="metric-card">
+                  <span>Next Reaction</span>
+                  <strong id="reaction-cooldown">2.0s</strong>
+                </div>
+                <div class="metric-card">
+                  <span>Mood Hold</span>
+                  <strong id="hold-duration">0s</strong>
+                </div>
+                <div class="metric-card">
+                  <span>Signal Quality</span>
+                  <strong id="signal-quality">Searching</strong>
+                </div>
+              </div>
+              <div class="metrics-caption">
+                <span>Live quality metrics</span>
+                <small>Recent-window estimates from live frames</small>
+              </div>
+              <div class="metrics-strip">
+                <div class="metric-card">
+                  <span>Est. Accuracy</span>
+                  <strong id="estimated-accuracy">0%</strong>
+                </div>
+                <div class="metric-card">
+                  <span>Est. Precision</span>
+                  <strong id="estimated-precision">0%</strong>
+                </div>
+                <div class="metric-card">
+                  <span>Est. Recall</span>
+                  <strong id="estimated-recall">0%</strong>
+                </div>
+                <div class="metric-card">
+                  <span>F1 Score</span>
+                  <strong id="f1-score">0%</strong>
+                </div>
+                <div class="metric-card">
+                  <span>Latency</span>
+                  <strong id="processing-latency">0 ms</strong>
+                </div>
+              </div>
+              <div>
+                <div class="history-row">
+                  <span>Confidence</span>
+                  <strong id="current-confidence">0%</strong>
+                </div>
+                <div class="confidence-track">
+                  <span class="confidence-bar" id="current-confidence-bar" style="background:var(--accent);"></span>
+                </div>
+              </div>
+              <div>
+                <div class="history-row" style="margin-bottom:8px;">
+                  <span>Confirmed history</span>
+                  <span>Mood of the hour: <strong id="mood-of-hour">neutral</strong></span>
+                </div>
+                <div class="emotion-history" id="emotion-history"></div>
+              </div>
+              <div>
+                <div class="history-row" style="margin-bottom:8px;">
+                  <span>Mood timeline</span>
+                  <span id="timeline-status">No confirmed moods yet</span>
+                </div>
+                <div class="mood-timeline" id="mood-timeline"></div>
+              </div>
+              <div>
+                <div class="history-row" style="margin-bottom:8px;">
+                  <span>Expression counts</span>
+                  <span>Total detected: <strong id="total-expression-count">0</strong></span>
+                </div>
+                <div class="expression-counts" id="expression-counts"></div>
+              </div>
+            </div>
+
+            <div class="subheader" style="padding:18px 0 8px;">
+              <h3>Snapshots</h3>
+            </div>
+            <div class="snapshot-strip" id="snapshot-gallery"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Emotion Trends</h2>
+            <div class="control-row">
+              <div class="progress-ring">
+                <svg viewBox="0 0 72 72" aria-hidden="true">
+                  <circle class="track" cx="36" cy="36" r="30"></circle>
+                  <circle class="progress" id="streak-progress" cx="36" cy="36" r="30"></circle>
+                </svg>
+                <div class="progress-ring-label"><span id="streak-count">0</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div style="height:320px;">
+              <canvas id="trend-chart"></canvas>
+            </div>
+            <div class="trend-stats">
+              <div class="stat-card">
+                <h3>Dominant streak</h3>
+                <span class="stat-value">😄 × <span id="streak-count-inline">0</span></span>
+              </div>
+              <div class="stat-card">
+                <h3>Reaction cadence</h3>
+                <span class="stat-value">2s stable windows</span>
+              </div>
+            </div>
+            <div class="subheader" style="padding:18px 0 8px;">
+              <h3>Distribution</h3>
+            </div>
+            <div class="distribution-list" id="distribution-bars"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Chat & Challenges</h2>
+            <button id="chat-clear" class="ghost-button">Clear Chat</button>
+          </div>
+          <div class="panel-body">
+            <section class="chat-panel">
+              <div id="chat-log" class="chat-log"></div>
+              <div class="chat-input-row">
+                <input id="chat-input" type="text" placeholder="Say something. Emoji reactions will answer back.">
+                <button id="chat-send" class="action-button primary">Send</button>
+              </div>
+            </section>
+
+            <div class="subheader" style="padding:18px 0 8px;">
+              <h3>Challenges</h3>
+            </div>
+            <div class="challenge-list" id="challenge-list"></div>
+
+            <div class="subheader" style="padding:18px 0 8px;">
+              <h3>Active badges</h3>
+            </div>
+            <div class="badge-shelf" id="badge-shelf"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer-bar">
+        <div class="footer-links">
+          <a class="action-button" href="/pages/dashboard.html">📊 Analytics Dashboard</a>
+          <a class="action-button" href="/pages/history.html">📜 Session History</a>
+          <button id="footer-music-toggle" class="action-button">🎵 Mood Music: ON</button>
+        </div>
+        <div class="shortcut-legend" id="shortcut-legend"></div>
+      </footer>
+
+      <div class="summary-modal" id="summary-modal"></div>
+      <div class="snapshot-modal" id="snapshot-modal"></div>
+      <div class="toast-stack" id="toast-stack"></div>
+      <div class="screen-reader-only" id="sr-live" aria-live="polite"></div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <script type="module" src="/js/theme.js"></script>
+    <script type="module" src="/js/keyboard_shortcuts.js"></script>
+    <script type="module" src="/js/accessibility.js"></script>
+    <script type="module" src="/js/mood_music.js"></script>
+    <script type="module" src="/js/emoji_overlay.js"></script>
+    <script type="module" src="/js/trend_chart.js"></script>
+    <script type="module" src="/js/chat_widget.js"></script>
+    <script type="module" src="/js/gamification.js"></script>
+    <script type="module" src="/js/snapshot.js"></script>
+    <script type="module" src="/js/session_summary.js"></script>
+    <script type="module" src="/js/camera.js"></script>
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>

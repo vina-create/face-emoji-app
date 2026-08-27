@@ -1,0 +1,77 @@
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes chipIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes glowPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(108, 99, 255, 0);
+  }
+
+  50% {
+    box-shadow: 0 0 28px rgba(108, 99, 255, 0.28);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.emotion-chip,
+.chat-bubble {
+  animation: chipIn 180ms ease;
+}
+
+.toast {
+  animation: toastIn 220ms ease;
+}
+
+.challenge-card.completed,
+.dominant-badge {
+  animation: glowPulse 2.2s ease infinite;
+}
+
+.summary-modal.open .modal-card,
+.snapshot-modal.open .modal-card {
+  animation: modalIn 220ms ease;
+}

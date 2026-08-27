@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceEmoji AI Dashboard</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/themes.css">
+    <link rel="stylesheet" href="/css/animations.css">
+  </head>
+  <body>
+    <div class="page-shell">
+      <div class="page-topbar">
+        <div class="page-hero">
+          <h1>Analytics Dashboard</h1>
+          <p>All-time emotion stats, session timelines, badge collection, and saved snapshots.</p>
+        </div>
+        <div class="control-row">
+          <button class="action-button" onclick="window.location.href='/'">Back to Live</button>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <section class="stats-card">
+          <h3>Total Sessions</h3>
+          <span class="stat-value" id="total-sessions">0</span>
+        </section>
+        <section class="stats-card">
+          <h3>All-Time Common Emotion</h3>
+          <span class="stat-value" id="all-time-emotion">neutral</span>
+        </section>
+        <section class="stats-card">
+          <h3>Average Session Duration</h3>
+          <span class="stat-value" id="average-duration">00:00:00</span>
+        </section>
+      </div>
+
+      <div class="dashboard-grid">
+        <section>
+          <div class="panel-header"><h2>Weekly Emotion Distribution</h2></div>
+          <div class="panel-body"><div style="height:320px;"><canvas id="weekly-chart"></canvas></div></div>
+        </section>
+        <section>
+          <div class="panel-header"><h2>Dominant Emotion Timeline</h2></div>
+          <div class="panel-body"><div style="height:320px;"><canvas id="timeline-chart"></canvas></div></div>
+        </section>
+        <section>
+          <div class="panel-header"><h2>Snapshot Gallery</h2></div>
+          <div class="panel-body"><div class="gallery-grid" id="snapshot-grid"></div></div>
+        </section>
+        <section>
+          <div class="panel-header"><h2>Badge Collection</h2></div>
+          <div class="panel-body"><div class="badge-grid" id="badge-grid"></div></div>
+        </section>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script type="module">
+      import { restoreTheme } from "/js/theme.js";
+
+      restoreTheme();
+
+      const EMOTIONS = ["happy", "sad", "angry", "surprise", "fear", "disgust", "neutral"];
+      const COLORS = {
+        happy: "#FFD700",
+        sad: "#6699CC",
+        angry: "#FF4444",
+        surprise: "#FF9900",
+        fear: "#9966CC",
+        disgust: "#66BB66",
+        neutral: "#AAAAAA",
+      };
+
+      function formatDuration(seconds = 0) {
+        const total = Math.round(seconds);
+        const hours = String(Math.floor(total / 3600)).padStart(2, "0");
+        const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+        const secs = String(total % 60).padStart(2, "0");
+        return `${hours}:${minutes}:${secs}`;
+      }
+
+      async function loadOverview() {
+        const overview = await fetch("/analytics/overview").then((r) => r.json());
+
+        document.getElementById("total-sessions").textContent = overview.total_sessions || 0;
+        document.getElementById("all-time-emotion").textContent = overview.all_time_most_common_emotion || "neutral";
+        document.getElementById("average-duration").textContent = formatDuration(overview.average_session_duration || 0);
+
+        new Chart(document.getElementById("weekly-chart"), {
+          type: "bar",
+          data: {
+            labels: overview.weekly_distribution.map((item) => item.date),
+            datasets: EMOTIONS.map((emotion) => ({
+              label: emotion,
+              data: overview.weekly_distribution.map((item) => Math.round((item.distribution?.[emotion] || 0) * 100)),
+              backgroundColor: COLORS[emotion],
+            })),
+          },
+          options: { responsive: true, maintainAspectRatio: false },
+        });
+
+        new Chart(document.getElementById("timeline-chart"), {
+          type: "line",
+          data: {
+            labels: overview.timeline.map((item) => new Date(item.started_at).toLocaleDateString()),
+            datasets: [
+              {
+                label: "Dominant Emotion Index",
+                data: overview.timeline.map((item) => EMOTIONS.indexOf(item.dominant_emotion || "neutral")),
+                borderColor: "#6C63FF",
+                backgroundColor: "#6C63FF",
+                tension: 0.4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                ticks: {
+                  callback(value) {
+                    return EMOTIONS[value] || "";
+                  },
+                },
+              },
+            },
+          },
+        });
+      }
+
+      async function loadAssets() {
+        const assets = await fetch("/analytics/assets").then((r) => r.json());
+        const snapshotGrid = document.getElementById("snapshot-grid");
+        const badgeGrid = document.getElementById("badge-grid");
+
+        (assets.snapshots || []).forEach((item) => {
+          const card = document.createElement("div");
+          card.innerHTML = `
+            <a href="${item.path}" target="_blank" rel="noopener">
+              <img src="${item.path}" alt="${item.emotion} snapshot" loading="lazy" decoding="async">
+            </a>
+            <p>${item.emotion}</p>
+            <a class="ghost-button" href="${item.download_path}" target="_blank" rel="noopener">Download</a>
+          `;
+          snapshotGrid.appendChild(card);
+        });
+
+        (assets.badges || []).forEach((badge) => {
+          const card = document.createElement("div");
+          card.className = "badge-item";
+          card.innerHTML = `<div class="badge-icon">${badge.svg_data}</div><span>${badge.title}</span>`;
+          badgeGrid.appendChild(card);
+        });
+      }
+
+      loadOverview().catch((error) => console.error("Failed to load dashboard overview", error));
+      loadAssets().catch((error) => console.error("Failed to load dashboard assets", error));
+    </script>
+  </body>
+</html>
